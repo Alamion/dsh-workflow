@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="Workflow">
+  <defs>
+    <linearGradient id="sea" x2=".8" y2="1">
+      <stop stop-color="#00b8a2"/>
+      <stop offset="1" stop-color="#12548d"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="42" fill="url(#sea)"/>
+  <path d="M65 90H90M90 90V65Q90 57 98 57H123M90 90V115Q90 123 98 123H123" stroke="#fff" stroke-width="9" fill="none"/>
+  <rect x="25" y="62" width="47" height="56" rx="11" fill="#fff"/>
+  <rect x="108" y="35" width="47" height="44" rx="11" fill="#acffdc"/>
+  <rect x="108" y="101" width="47" height="44" rx="11" fill="#fff"/>
+  <path d="M39 80H58M39 93H50" stroke="#0a8a95" stroke-width="6" stroke-linecap="round"/>
+</svg>

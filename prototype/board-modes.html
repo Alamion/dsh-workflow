@@ -1,0 +1,1995 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Прототип: доска сессий — bands / clusters, подсессии и инструменты</title>
+        <style>
+            :root {
+                --bg: #0b0c10;
+                --bg-soft: #0f1116;
+                --panel: #14161b;
+                --line: #1f2229;
+                --line-soft: #1a1c22;
+                --text: #d8dae0;
+                --text-secondary: #9aa0ab;
+                --muted: #7e828c;
+                --dim: #50535b;
+                --accent: #7dd3fc;
+                --accent-wash: rgba(125, 211, 252, 0.12);
+                --warn: #fcd34d;
+                --ok: #86efac;
+                --done: #c4b5fd;
+                --err: #fca5a5;
+                --grid: #1a1d24;
+                --cluster: color-mix(in srgb, var(--text) 3%, transparent);
+                --band: color-mix(in srgb, var(--accent) 4%, transparent);
+                --card-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+                --node-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+                --cat-file: #7dd3fc;
+                --cat-shell: #fcd34d;
+                --cat-agent: #f9a8d4;
+                --cat-web: #67e8f9;
+                --cat-plan: #c4b5fd;
+                --cat-other: #94a3b8;
+            }
+            body.light {
+                --bg: #eef1f6;
+                --bg-soft: #ffffff;
+                --panel: #ffffff;
+                --line: #c8cdd6;
+                --line-soft: #dde1e8;
+                --text: #0d1117;
+                --text-secondary: #303845;
+                --muted: #4a5260;
+                --dim: #7c8493;
+                --accent: #0369a1;
+                --accent-wash: rgba(3, 105, 161, 0.12);
+                --warn: #ad4e08;
+                --ok: #157a3a;
+                --done: #7e22ce;
+                --cat-file: #0369a1;
+                --cat-shell: #98500b;
+                --cat-agent: #a71a68;
+                --cat-web: #007568;
+                --cat-other: #536179;
+                --err: #b91c1c;
+                --grid: #d0d5dd;
+                --cluster: color-mix(in srgb, var(--text) 3%, transparent);
+                --band: color-mix(in srgb, var(--accent) 5%, transparent);
+                --card-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+                --node-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                height: 100%;
+            }
+            body {
+                margin: 0;
+                overflow: hidden;
+                background: var(--bg);
+                color: var(--text);
+                font:
+                    13px/1.45 -apple-system,
+                    BlinkMacSystemFont,
+                    'Segoe UI',
+                    Roboto,
+                    'Helvetica Neue',
+                    Arial,
+                    sans-serif;
+            }
+            button,
+            select {
+                font: inherit;
+            }
+            .shell {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+            }
+            .topbar {
+                flex: none;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                flex-wrap: wrap;
+                padding: 10px 16px;
+                border-bottom: 1px solid var(--line);
+                background: var(--bg-soft);
+            }
+            .brand {
+                min-width: 270px;
+            }
+            .brand h1 {
+                margin: 0;
+                font-size: 14px;
+                font-weight: 600;
+                letter-spacing: 0.01em;
+            }
+            .brand p {
+                margin: 2px 0 0;
+                color: var(--muted);
+                font-size: 11.5px;
+            }
+            .controls {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .sep {
+                width: 1px;
+                height: 24px;
+                background: var(--line);
+                flex: none;
+            }
+            .ctl {
+                height: 30px;
+                padding: 0 10px;
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                background: transparent;
+                color: var(--muted);
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .ctl:hover {
+                background: color-mix(in srgb, var(--text) 7%, transparent);
+                color: var(--text);
+            }
+            .ctl.active {
+                border-color: var(--accent);
+                color: var(--text);
+                background: var(--accent-wash);
+            }
+            .seg {
+                display: inline-flex;
+                border: 1px solid var(--line);
+                border-radius: 7px;
+                overflow: hidden;
+            }
+            .seg .ctl {
+                border: 0;
+                border-radius: 0;
+                height: 28px;
+            }
+            .seg .ctl + .ctl {
+                border-left: 1px solid var(--line);
+            }
+            select.ctl {
+                padding: 0 6px;
+            }
+            .toggle {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                color: var(--muted);
+                user-select: none;
+                cursor: pointer;
+            }
+            .toggle input {
+                accent-color: var(--accent);
+            }
+            .zoom {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+            .zoom .ctl {
+                min-width: 30px;
+                padding: 0 7px;
+            }
+            #fit {
+                min-width: 120px;
+                font-variant-numeric: tabular-nums;
+            }
+            .spacer {
+                flex: 1;
+            }
+            .counts {
+                color: var(--muted);
+                font-size: 11.5px;
+                font-variant-numeric: tabular-nums;
+            }
+            .main {
+                position: relative;
+                display: flex;
+                flex: 1;
+                min-height: 0;
+            }
+            .board-wrap {
+                position: relative;
+                flex: 1;
+                min-width: 0;
+            }
+            .board {
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+                cursor: grab;
+                background-image: radial-gradient(circle, var(--grid) 1px, transparent 1px);
+                background-size: 24px 24px;
+                background-position: 0 0;
+            }
+            .board.dragging {
+                cursor: grabbing;
+            }
+            #stage {
+                position: absolute;
+                left: 0;
+                top: 0;
+                transform-origin: 0 0;
+            }
+            .note {
+                position: absolute;
+                left: 16px;
+                bottom: 14px;
+                max-width: min(720px, calc(100% - 220px));
+                padding: 8px 11px;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: color-mix(in srgb, var(--bg-soft) 92%, transparent);
+                color: var(--text-secondary);
+                font-size: 11.5px;
+                line-height: 1.5;
+                pointer-events: none;
+                backdrop-filter: blur(8px);
+            }
+            .note b {
+                color: var(--text);
+                font-weight: 600;
+            }
+            .legend {
+                position: absolute;
+                right: 14px;
+                bottom: 14px;
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                padding: 7px 10px;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: color-mix(in srgb, var(--bg-soft) 92%, transparent);
+                color: var(--muted);
+                font-size: 11px;
+                pointer-events: none;
+                backdrop-filter: blur(8px);
+            }
+            .legend span {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                white-space: nowrap;
+            }
+            .legend i {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                display: inline-block;
+                background: var(--dim);
+            }
+            .legend i.waiting {
+                background: var(--warn);
+            }
+            .legend i.running {
+                background: var(--ok);
+            }
+            .legend i.done {
+                background: var(--done);
+            }
+
+            /* ---------- session card ---------- */
+            .card {
+                position: absolute;
+                width: 236px;
+                height: 116px;
+                padding: 9px 11px;
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                background: var(--panel);
+                box-shadow: var(--card-shadow);
+            }
+            .card[data-state='waiting'] {
+                border-color: var(--warn);
+            }
+            .card.selected {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+            .card-title {
+                display: -webkit-box;
+                overflow: hidden;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                font-size: 12.5px;
+                font-weight: 600;
+                line-height: 1.3;
+                overflow-wrap: anywhere;
+            }
+            .card-task {
+                overflow: hidden;
+                color: var(--muted);
+                font-size: 11px;
+                line-height: 1.35;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+            .card-foot {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-top: auto;
+                min-width: 0;
+                font-size: 10.5px;
+                color: var(--muted);
+            }
+            .status {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                white-space: nowrap;
+            }
+            .dot {
+                width: 7px;
+                height: 7px;
+                flex: none;
+                border-radius: 50%;
+                background: var(--dim);
+            }
+            .dot.running {
+                background: var(--ok);
+            }
+            .dot.waiting {
+                background: var(--warn);
+            }
+            .dot.done {
+                background: var(--done);
+            }
+            .dot.idle {
+                background: color-mix(in srgb, var(--muted) 65%, transparent);
+            }
+            .card-meta {
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                opacity: 0.85;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .metrics {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                color: var(--text-secondary);
+                font:
+                    10.5px/16px ui-monospace,
+                    monospace;
+                font-variant-numeric: tabular-nums;
+            }
+            .model {
+                padding: 0 6px;
+                border-radius: 6px;
+                color: var(--ws);
+                background: color-mix(in srgb, var(--ws) 10%, transparent);
+            }
+            .usage {
+                height: 5px;
+                flex: 1;
+                background: var(--line);
+                border-radius: 3px;
+                overflow: hidden;
+            }
+            .usage i {
+                display: block;
+                height: 100%;
+                background: var(--ws);
+            }
+            .usage.high i {
+                background: var(--warn);
+            }
+            .metrics time {
+                margin-left: auto;
+            }
+            .counts {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .counts button {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                color: var(--text);
+                font-size: 12px;
+            }
+            .counts button:disabled {
+                opacity: 0.48;
+                cursor: default;
+            }
+            .trace:is(.card, .cluster):not(.selected) {
+                outline: 2px solid var(--ws);
+                outline-offset: 3px;
+            }
+            .trace .edges path {
+                opacity: 1;
+                stroke-width: 2;
+            }
+            .trace .tool-chip {
+                border-color: var(--ink);
+            }
+            #map {
+                position: absolute;
+                right: 13px;
+                top: 12px;
+                width: min(180px, 30%);
+                height: 105px;
+                border: 1px solid var(--line);
+                border-radius: 9px;
+                overflow: hidden;
+                background: color-mix(in srgb, var(--panel) 95%, transparent);
+                cursor: crosshair;
+                touch-action: none;
+                padding: 0;
+                box-shadow: var(--node-shadow);
+            }
+            #map svg {
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+            #map [data-ws] {
+                fill: var(--ws);
+            }
+            #camera {
+                stroke: var(--text);
+                stroke-width: 1.5;
+                vector-effect: non-scaling-stroke;
+                fill: var(--accent-wash);
+            }
+            .ctl:focus-visible,
+            #map:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 1px;
+            }
+            @media (max-width: 720px) {
+                #map {
+                    height: 68px;
+                }
+                .counts button {
+                    height: 25px;
+                }
+                .counts {
+                    gap: 4px;
+                }
+            }
+            /* ---------- session cluster ---------- */
+            .cluster {
+                position: absolute;
+                border-radius: 14px;
+                background: var(--cluster);
+            }
+            .cluster.nested {
+                background: color-mix(in srgb, var(--panel) 55%, transparent);
+                border: 1px solid var(--line-soft);
+            }
+            .cluster.selected {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+                cursor: pointer;
+            }
+            .cluster-head {
+                position: absolute;
+                left: 15px;
+                right: 8px;
+                top: 6px;
+                height: 22px;
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                overflow: hidden;
+                color: var(--muted);
+                font-size: 11px;
+                white-space: nowrap;
+            }
+            .cluster-ws {
+                flex: none;
+                color: var(--text-secondary);
+                font-weight: 600;
+            }
+            .cluster-title {
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .cluster-alarm {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                flex: none;
+                color: var(--warn);
+                font-weight: 600;
+            }
+            .cluster-alarm::before {
+                content: '!';
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 11px;
+                height: 11px;
+                border: 1px solid var(--warn);
+                border-radius: 50%;
+                font-size: 8px;
+                line-height: 1;
+            }
+
+            /* ---------- subagent nodes (inside the cluster) ---------- */
+            .edges {
+                position: absolute;
+                inset: 0;
+                overflow: visible;
+                pointer-events: none;
+            }
+            .edges path {
+                fill: none;
+                stroke: var(--dim);
+                stroke-width: 1.25;
+                opacity: 0.9;
+            }
+            .edges .waiting {
+                stroke: var(--warn);
+                stroke-dasharray: 2 3;
+            }
+            .edges .running {
+                stroke: var(--ok);
+                stroke-dasharray: 6 3;
+            }
+            .edges .done {
+                stroke: var(--done);
+            }
+            .edges .call {
+                stroke: var(--ws);
+                opacity: 0.7;
+            }
+            .edges circle {
+                fill: var(--panel);
+                stroke-width: 1.6;
+            }
+            .tree-node[data-state='running'] {
+                border-color: var(--ok);
+            }
+            .tree-node[data-state='done'] {
+                border-left: 3px solid var(--done);
+            }
+            .tree-node {
+                position: absolute;
+                width: 186px;
+                height: 60px;
+                padding: 7px 9px;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: var(--bg-soft);
+                box-shadow: var(--node-shadow);
+                overflow: hidden;
+            }
+            .tree-node[data-state='waiting'] {
+                border-color: var(--warn);
+            }
+            .tn-title {
+                overflow: hidden;
+                font-size: 11px;
+                font-weight: 600;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+            .tn-meta {
+                margin-top: 3px;
+                overflow: hidden;
+                color: var(--muted);
+                font-size: 10px;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            /* ---------- tool overlay: independent of workspace borders ---------- */
+            .tool-lane {
+                position: absolute;
+                z-index: 3;
+                pointer-events: none;
+            }
+            .tool-chip {
+                position: absolute;
+                pointer-events: auto;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                left: 0;
+                gap: 5px;
+                height: 21px;
+                max-width: 100%;
+                padding: 0 7px;
+                border: 1px solid color-mix(in srgb, var(--ink) 35%, var(--line));
+                color: var(--text);
+                background: color-mix(in srgb, var(--ink) 7%, var(--panel));
+                font:
+                    11px/1 ui-monospace,
+                    monospace;
+                border-radius: 12px;
+                white-space: nowrap;
+            }
+            .tool-chip svg {
+                color: var(--ink);
+                flex: none;
+            }
+            .tool-chip b {
+                font-weight: 500;
+                color: var(--text-secondary);
+            }
+            .tool-chip:hover,
+            .tool-chip:focus-visible {
+                outline: 2px solid var(--ink);
+                outline-offset: 1px;
+            }
+            .tool-lane.selected .tool-chip {
+                border-color: var(--ws);
+            }
+            .tool-lane .edges path {
+                stroke-width: 1.5;
+            }
+            [data-ws='wb'] {
+                --ws: var(--accent);
+            }
+            [data-ws='infra'] {
+                --ws: var(--ok);
+            }
+            [data-ws='api'] {
+                --ws: var(--done);
+            }
+            [data-ws='docs'] {
+                --ws: var(--cat-agent);
+            }
+            .cluster-ws,
+            .inspector .insp-kicker {
+                color: var(--ws);
+            }
+            .cluster:not(.nested) {
+                box-shadow: inset 3px 0 var(--ws);
+            }
+            .card {
+                cursor: pointer;
+                border-left: 3px solid var(--ws);
+            }
+            .cluster:has(.card:focus-visible) {
+                box-shadow: 0 0 0 2px var(--ws);
+            }
+
+            /* ---------- workspace band ---------- */
+            .band {
+                position: absolute;
+                border: 1px solid color-mix(in srgb, var(--ws) 46%, var(--line));
+                border-radius: 16px;
+                background: color-mix(in srgb, var(--ws) 6%, transparent);
+            }
+            .band-head {
+                position: absolute;
+                left: 16px;
+                right: 16px;
+                top: -12px;
+                height: 26px;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                overflow: hidden;
+                color: var(--text-secondary);
+                white-space: nowrap;
+            }
+            .band-title {
+                padding: 2px 10px;
+                border: 1px solid var(--ws);
+                border-radius: 14px;
+                color: var(--ws);
+                background: var(--bg-soft);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .band-meta {
+                background: var(--bg);
+                padding-inline: 4px;
+                flex: none;
+                color: var(--muted);
+                font-size: 10.5px;
+                font-variant-numeric: tabular-nums;
+            }
+
+            /* ---------- inspector ---------- */
+            .inspector {
+                display: none;
+                flex: none;
+                width: 336px;
+                min-height: 0;
+                overflow-y: auto;
+                padding: 12px 14px 16px;
+                border-left: 1px solid var(--line);
+                background: var(--panel);
+            }
+            .inspector.open {
+                display: block;
+            }
+            .insp-head {
+                display: flex;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            .insp-kicker {
+                color: var(--muted);
+                font-size: 10px;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+            }
+            .insp-title {
+                margin-top: 2px;
+                font-size: 14px;
+                font-weight: 600;
+                line-height: 1.3;
+                overflow-wrap: anywhere;
+            }
+            .insp-close {
+                margin-left: auto;
+                flex: none;
+                width: 26px;
+                height: 26px;
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                background: transparent;
+                color: var(--muted);
+                cursor: pointer;
+            }
+            .insp-close:hover {
+                color: var(--text);
+                background: color-mix(in srgb, var(--text) 7%, transparent);
+            }
+            .insp-sub {
+                margin-top: 5px;
+                color: var(--muted);
+                font-size: 11px;
+            }
+            .insp-status {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 10px;
+                color: var(--text-secondary);
+                font-size: 11.5px;
+            }
+            .insp-section {
+                margin-top: 16px;
+                padding-top: 12px;
+                border-top: 1px solid var(--line-soft);
+            }
+            .insp-section h3 {
+                margin: 0 0 7px;
+                color: var(--muted);
+                font-size: 10px;
+                font-weight: 600;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+            }
+            .insp-row {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 4px 0;
+                border-bottom: 1px solid var(--line-soft);
+                font-size: 11.5px;
+            }
+            .insp-row:last-child {
+                border-bottom: 0;
+            }
+            .insp-row span:last-child {
+                color: var(--muted);
+                font-size: 10.5px;
+                font-variant-numeric: tabular-nums;
+            }
+            .insp-empty {
+                color: var(--muted);
+                font-size: 11px;
+            }
+            .insp-tools {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+                margin-top: 6px;
+            }
+            .insp-tool {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 6px;
+                border: 1px solid var(--line-soft);
+                border-radius: 5px;
+                color: var(--text-secondary);
+                font:
+                    10px/1.2 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
+            }
+            .insp-tool::before {
+                content: '';
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: var(--cat-other);
+            }
+            .insp-tool[data-cat='file']::before {
+                background: var(--cat-file);
+            }
+            .insp-tool[data-cat='shell']::before {
+                background: var(--cat-shell);
+            }
+            .insp-tool[data-cat='agent']::before {
+                background: var(--cat-agent);
+            }
+            .insp-tool[data-cat='web']::before {
+                background: var(--cat-web);
+            }
+            .insp-note {
+                margin-top: 10px;
+                color: var(--dim);
+                font-size: 10.5px;
+                line-height: 1.5;
+            }
+            .insp-action {
+                margin-top: 14px;
+                width: 100%;
+                height: 30px;
+                border: 1px solid var(--accent);
+                border-radius: 6px;
+                background: var(--accent-wash);
+                color: var(--text);
+                cursor: pointer;
+            }
+            .insp-action:hover {
+                background: color-mix(in srgb, var(--accent) 20%, transparent);
+            }
+            .card:focus-visible {
+                outline: 3px solid var(--accent);
+            }
+            .board {
+                touch-action: none;
+            }
+            @media (max-width: 1100px) {
+                .note,
+                .brand p,
+                .sep {
+                    display: none;
+                }
+                .topbar {
+                    gap: 6px;
+                    padding: 8px;
+                }
+                .controls {
+                    gap: 5px;
+                }
+                .inspector {
+                    width: min(310px, 38vw);
+                }
+            }
+            @media (max-width: 720px) {
+                .main {
+                    flex-direction: column;
+                }
+                .inspector {
+                    width: 100%;
+                    max-height: 44%;
+                    border-top: 1px solid var(--line);
+                }
+                .legend,
+                .brand {
+                    display: none;
+                }
+                .ctl {
+                    padding-inline: 6px;
+                }
+                .insp-head {
+                    position: sticky;
+                    top: -12px;
+                    background: var(--panel);
+                    padding-block: 8px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="shell">
+            <header class="topbar">
+                <div class="brand">
+                    <h1>Прототип: доска сессий</h1>
+                    <p>Демоданные · клик — выбрать, двойной клик или Enter — детали</p>
+                </div>
+                <div class="controls">
+                    <select id="scenario" class="ctl" aria-label="Сценарий">
+                        <option value="single">1 workspace · 4 сессии</option>
+                        <option value="multi" selected>3 workspace · 9 сессий</option>
+                        <option value="dense">4 workspace · 24 сессии</option>
+                        <option value="extra">4 workspace · 25 сессий</option>
+                        <option value="tree">1 workspace · 128 инструментов</option>
+                    </select>
+                    <div class="seg" role="group" aria-label="Упаковка">
+                        <button class="ctl active" data-layout="bands">Workspace bands</button>
+                        <button class="ctl" data-layout="clusters">Session clusters</button>
+                    </div>
+                    <label class="toggle"><input id="subagents" type="checkbox" /> Подсессии</label>
+                    <label class="toggle"><input id="tools" type="checkbox" /> Инструменты</label>
+                    <div class="sep"></div>
+                    <div class="zoom">
+                        <button class="ctl" id="zoom-out" aria-label="Уменьшить">−</button>
+                        <button class="ctl" id="fit">Вписать</button>
+                        <button class="ctl" id="zoom-in" aria-label="Увеличить">+</button>
+                        <button class="ctl" id="reset">100%</button>
+                    </div>
+                    <div class="sep"></div>
+                    <button class="ctl" id="theme">Светлая тема</button>
+                </div>
+                <div class="spacer"></div>
+                <div class="counts" id="counts"></div>
+            </header>
+            <div class="main">
+                <div class="board-wrap">
+                    <div class="board" id="board"><div id="stage"></div></div>
+                    <button
+                        id="map"
+                        hidden
+                        title="Миникарта · нажмите для перехода или используйте стрелки"
+                        aria-label="Миникарта, переход стрелками"
+                    ></button>
+                    <div class="note" id="note"></div>
+                    <div class="legend">
+                        <span><i class="waiting"></i>ждёт</span>
+                        <span><i class="running"></i>работает</span>
+                        <span><i class="done"></i>готово</span>
+                        <span><i></i>простаивает</span>
+                    </div>
+                </div>
+                <aside class="inspector" id="inspector" aria-label="Детали сессии"></aside>
+            </div>
+        </div>
+
+        <script>
+            const WORKSPACES = {
+                wb: { id: 'wb', title: 'dsh-workbench', created: '12 дек' },
+                api: { id: 'api', title: 'web-api', created: '3 ноя' },
+                infra: { id: 'infra', title: 'infra', created: '18 окт' },
+                docs: { id: 'docs', title: 'docs', created: '1 дек' },
+            };
+
+            const waitMinutes = (label) => {
+                const m = /(\d+)\s*(m|ч|h)/.exec(label || '');
+                if (!m) return 0;
+                return Number(m[1]) * (m[2] === 'ч' || m[2] === 'h' ? 60 : 1);
+            };
+            const tool = (name, cat = 'shell') => ({ name, cat });
+
+            const baseSessions = [
+                {
+                    id: 's1',
+                    ws: 'wb',
+                    title: 'Проверка ответа OK',
+                    task: 'Запусти тесты и покажи, что упало',
+                    state: 'waiting',
+                    wait: '6m',
+                    tool: 'Bash',
+                    updated: '2m',
+                    tools: 13,
+                    subagents: [
+                        {
+                            title: 'Изучить репозиторий',
+                            state: 'done',
+                            tools: [
+                                tool('Read', 'file'),
+                                tool('Grep', 'file'),
+                                tool('Bash', 'shell'),
+                            ],
+                        },
+                        {
+                            title: 'Проверить API контекста',
+                            state: 'waiting',
+                            tools: [tool('Bash', 'shell'), tool('curl', 'web')],
+                        },
+                    ],
+                },
+                {
+                    id: 's2',
+                    ws: 'wb',
+                    title: 'Ping Ping Greeting',
+                    task: 'Ответь на приветствие одной строкой',
+                    state: 'running',
+                    tool: 'Read',
+                    updated: 'now',
+                    tools: 4,
+                    subagents: [],
+                },
+                {
+                    id: 's3',
+                    ws: 'wb',
+                    title: 'Запуск HTTP-сервера',
+                    task: 'Подними dev-сервер на 3000 и проверь health',
+                    state: 'done',
+                    updated: '1h',
+                    tools: 9,
+                    subagents: [],
+                },
+                {
+                    id: 's4',
+                    ws: 'wb',
+                    title: 'Провайдеры и модели',
+                    task: 'Собери список доступных моделей',
+                    state: 'idle',
+                    updated: '3h',
+                    tools: 2,
+                    subagents: [],
+                },
+                {
+                    id: 's5',
+                    ws: 'api',
+                    title: 'Дашборд сессий',
+                    task: 'Сверстай доску с карточками сессий',
+                    state: 'running',
+                    tool: 'Edit',
+                    updated: 'now',
+                    tools: 7,
+                    subagents: [
+                        {
+                            title: 'Собрать layout',
+                            state: 'running',
+                            tools: [tool('Edit', 'file'), tool('Bash', 'shell')],
+                        },
+                        {
+                            title: 'Проверить контраст',
+                            state: 'done',
+                            tools: [tool('Read', 'file'), tool('agent', 'agent')],
+                        },
+                    ],
+                },
+                {
+                    id: 's6',
+                    ws: 'api',
+                    title: 'Роутинг workspace',
+                    task: 'Раздели сессии по workspace и добавь фильтр',
+                    state: 'waiting',
+                    wait: '14m',
+                    tool: 'AskUser',
+                    updated: '14m',
+                    tools: 5,
+                    subagents: [],
+                },
+                {
+                    id: 's7',
+                    ws: 'api',
+                    title: 'Ошибка 431 в браузере',
+                    task: 'Разберись с накопленными cookies',
+                    state: 'done',
+                    updated: '2h',
+                    tools: 3,
+                    subagents: [],
+                },
+                {
+                    id: 's8',
+                    ws: 'infra',
+                    title: 'Tailscale и телефон',
+                    task: 'Подними сервер по tailnet и сделай QR',
+                    state: 'done',
+                    updated: '1d',
+                    tools: 6,
+                    subagents: [],
+                },
+                {
+                    id: 's9',
+                    ws: 'infra',
+                    title: 'Логи контейнеров',
+                    task: 'Проверь, почему упал воркер',
+                    state: 'idle',
+                    updated: '2d',
+                    tools: 1,
+                    subagents: [],
+                },
+            ];
+
+            const moreTitles = [
+                ['wb', 'Экспорт раскладки', 'Сохрани позиции и viewport между панелями', 'done'],
+                ['wb', 'Клавиатура вкладок', 'Доведи ArrowLeft/Right и Home/End', 'running'],
+                ['wb', 'Узкий режим', 'Покажи панель фокуса при dock', 'done'],
+                ['api', 'Меню действий', 'Перенеси split/lock/collapse в ⋯', 'done'],
+                ['api', 'Статусы сессий', 'Покажи running/waiting/done на карточках', 'running'],
+                ['api', 'Группы workspace', 'Собери полосы по workspace', 'idle'],
+                ['infra', 'Backstage API', 'Достань каталог через Teleport', 'done'],
+                ['infra', 'Прокси и SSL', 'Почини локальный сертификат', 'waiting'],
+                ['infra', 'Мониторинг', 'Собери метрики контейнеров', 'idle'],
+                ['docs', 'Гайд по SDK', 'Опиши Python/TS клиенты', 'done'],
+                ['docs', 'Архитектура', 'Нарисуй схему потоков данных', 'running'],
+                ['docs', 'Релиз 0.3', 'Собери changelog и миграцию', 'idle'],
+                ['wb', 'Тесты доски', 'Покрой раскладку и фокус unit-тестами', 'running'],
+                ['api', 'Мобильная доска', 'Проверь 320/390 px и свайпы', 'waiting'],
+                ['infra', 'Бэкапы сессий', 'Настрой ротацию логов и архив', 'done'],
+            ];
+
+            function denseSessions() {
+                const out = [...baseSessions];
+                for (let i = 0; i < moreTitles.length; i++) {
+                    const [ws, title, task, state] = moreTitles[i];
+                    out.push({
+                        id: `d${i}`,
+                        ws,
+                        title,
+                        task,
+                        state,
+                        wait: state === 'waiting' ? `${3 + i * 2}m` : undefined,
+                        tool:
+                            state === 'running'
+                                ? i % 2
+                                    ? 'Bash'
+                                    : 'Edit'
+                                : state === 'waiting'
+                                  ? 'AskUser'
+                                  : undefined,
+                        updated: `${(i % 9) + 1}${i % 3 === 0 ? 'h' : 'm'}`,
+                        tools: 1 + (i % 12),
+                        subagents:
+                            i === 1 || i === 4 || i === 10
+                                ? [
+                                      {
+                                          title: 'Подзадача A',
+                                          state: 'done',
+                                          tools: [tool('Read', 'file'), tool('Bash', 'shell')],
+                                      },
+                                      {
+                                          title: 'Подзадача B',
+                                          state: state === 'running' ? 'running' : 'waiting',
+                                          tools: [tool('Edit', 'file'), tool('curl', 'web')],
+                                      },
+                                  ]
+                                : [],
+                    });
+                }
+                return out;
+            }
+
+            function sessionsFor(name) {
+                if (name === 'single') return baseSessions.filter((s) => s.ws === 'wb');
+                if (name === 'multi') return baseSessions;
+                if (name === 'dense') return denseSessions();
+                if (name === 'extra')
+                    return [
+                        ...denseSessions(),
+                        {
+                            ...baseSessions[0],
+                            id: 'extra',
+                            ws: 'docs',
+                            title: 'Проверка ссылок',
+                            task: 'Проверить оглавление и примеры',
+                        },
+                    ];
+                if (name === 'tree') {
+                    return [
+                        {
+                            ...baseSessions[0],
+                            ws: 'api',
+                            tools: 128,
+                            toolMix: { Bash: 54, Read: 31, Edit: 18, Grep: 12, other: 13 },
+                            subagents: [
+                                {
+                                    title: 'Изучить репозиторий',
+                                    state: 'done',
+                                    tools: [
+                                        tool('Read', 'file'),
+                                        tool('Grep', 'file'),
+                                        tool('Bash', 'shell'),
+                                        tool('git diff', 'shell'),
+                                    ],
+                                },
+                                {
+                                    title: 'Проверить API контекста',
+                                    state: 'waiting',
+                                    tools: [
+                                        tool('Bash', 'shell'),
+                                        tool('curl', 'web'),
+                                        tool('jq', 'shell'),
+                                    ],
+                                },
+                                {
+                                    title: 'Написать тест',
+                                    state: 'done',
+                                    tools: [tool('Edit', 'file'), tool('Bash', 'shell')],
+                                },
+                            ],
+                        },
+                        baseSessions[4],
+                        baseSessions[5],
+                        baseSessions[6],
+                        { ...baseSessions[2], ws: 'api' },
+                    ];
+                }
+                return baseSessions;
+            }
+
+            const state = {
+                scenario: 'multi',
+                layout: 'bands',
+                subagents: false,
+                tools: false,
+                selected: null,
+                inspecting: false,
+            };
+            const CARD_W = 236,
+                CARD_H = 116;
+            const CL_PAD = 16,
+                CL_HEAD = 32;
+            const SUB_W = 186,
+                SUB_H = 60;
+            const SUB_DX = CARD_W + 52;
+            const GAP = 22,
+                BAND_GAP = 26,
+                BAND_PAD = 20,
+                BAND_HEAD = 18;
+            const SESSION_GAP = 22,
+                COL_GAP = 28;
+            const LANE_W = 104,
+                LANE_GAP = 28;
+
+            const rank = { waiting: 0, running: 1, done: 2, idle: 3 };
+            const statusWord = {
+                waiting: 'Ждёт',
+                running: 'Работает',
+                done: 'Готово',
+                idle: 'Простаивает',
+            };
+            const statusLabel = (s) => {
+                if (s.state === 'waiting')
+                    return `Ждёт ${s.wait || ''}${s.tool ? ' · ' + s.tool : ''}`.trim();
+                return statusWord[s.state] || s.state;
+            };
+            const sortSessions = (list) =>
+                [...list].sort((a, b) => {
+                    const r = rank[a.state] - rank[b.state];
+                    if (r !== 0) return r;
+                    if (a.state === 'waiting') return waitMinutes(b.wait) - waitMinutes(a.wait);
+                    return 0;
+                });
+
+            function sessionGeometry(s, includeSubagents) {
+                const rootX = CL_PAD,
+                    rootY = CL_HEAD + CL_PAD;
+                const subs = [];
+                let cursor = rootY;
+                let width = rootX + CARD_W + CL_PAD;
+                let height = rootY + CARD_H + CL_PAD;
+                if (includeSubagents && s.subagents && s.subagents.length) {
+                    const subX = rootX + SUB_DX + (state.tools && s.tools ? LANE_W + LANE_GAP : 0);
+                    for (const sub of s.subagents) {
+                        const y = cursor;
+                        const subH = SUB_H;
+                        subs.push({ ...sub, x: subX, y, w: SUB_W, h: subH });
+                        height = Math.max(height, y + subH + CL_PAD);
+                        width = Math.max(width, subX + SUB_W + CL_PAD);
+                        cursor = y + subH + 18;
+                    }
+                }
+                return { width, height, root: { x: rootX, y: rootY, w: CARD_W, h: CARD_H }, subs };
+            }
+
+            function defaultToolMix(total) {
+                const bash = Math.max(0, Math.round(total * 0.42));
+                const read = Math.max(0, Math.round(total * 0.25));
+                const edit = Math.max(0, Math.round(total * 0.15));
+                const grep = Math.max(0, Math.round(total * 0.1));
+                const rest = total - bash - read - edit - grep;
+                return {
+                    Bash: bash + Math.min(0, rest),
+                    Read: read,
+                    Edit: edit,
+                    Grep: grep,
+                    other: Math.max(0, rest),
+                };
+            }
+
+            function toolStats(s) {
+                const total = Number(s.tools) || 0;
+                const mix = s.toolMix || defaultToolMix(total);
+                const cats = Object.entries(mix)
+                    .filter(([, n]) => n > 0)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([name, n]) => ({
+                        name,
+                        n,
+                        cat:
+                            name === 'Bash'
+                                ? 'shell'
+                                : name === 'Read' || name === 'Grep' || name === 'Edit'
+                                  ? 'file'
+                                  : name === 'other'
+                                    ? 'other'
+                                    : 'shell',
+                    }));
+                return { total, cats };
+            }
+
+            // Stable demo values only. No timing is inferred from updatedAt.
+            function sampleMetrics(s) {
+                const seed = [...s.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 0);
+                const model = ['Flash', 'Pro', 'Coder'][seed % 3];
+                const usage = 12 + ((seed * 37) % 85);
+                const elapsed =
+                    s.state === 'running'
+                        ? `${1 + (seed % 9)}м ${String(seed % 60).padStart(2, '0')}с`
+                        : null;
+                return `<div class="metrics" title="Демоданные · модель ${model} · контекст ${usage}%${elapsed ? ' · выполняется ' + elapsed : ''}">
+                    <span class="model">${model}</span>
+                    <span class="usage${usage >= 80 ? ' high' : ''}" role="meter" aria-label="Контекст" aria-valuenow="${usage}" aria-valuemin="0" aria-valuemax="100"><i style="width:${usage}%"></i></span>${usage}%
+                    ${elapsed ? `<time>${elapsed}</time>` : ''}</div>`;
+            }
+
+            function cardHTML(s, x, y) {
+                return `<div role="button" tabindex="0" class="card${state.selected === s.id ? ' selected' : ''}" data-id="${s.id}" data-state="${s.state}" style="left:${x}px;top:${y}px">
+        <div class="card-title">${s.title}</div>
+        <div class="card-task">${s.task}</div>
+        ${sampleMetrics(s)}
+        <div class="card-foot">
+            <span class="status"><i class="dot ${s.state}"></i>${statusLabel(s)}</span>
+            <span class="card-meta">${s.updated} · ${s.tools} tools</span>
+        </div>
+    </div>`;
+            }
+
+            function subagentHTML(s, g) {
+                if (!g.subs.length) return '';
+                let html = `<svg class="edges" width="${g.width}" height="${g.height}">`;
+                const rootX = g.root.x + g.root.w;
+                const rootY = g.root.y + g.root.h / 2;
+                const mid = g.subs[0].x - 26;
+                const centers = [rootY, ...g.subs.map((sub) => sub.y + sub.h / 2)];
+                const trunk = state.tools && s.tools ? g.root.y + g.root.h - 5 : rootY;
+                centers.push(trunk);
+                html += `<path class="call" d="M${rootX} ${trunk}H${mid} M${mid} ${Math.min(...centers)} V${Math.max(...centers)}"/>`;
+                for (const sub of g.subs) {
+                    const sx = sub.x,
+                        sy = sub.y + sub.h / 2;
+                    html += `<path class="${sub.state}" d="M${mid} ${sy} H${sx}"/><circle class="${sub.state}" cx="${sx - 3}" cy="${sy}" r="2.5"/>`;
+                }
+                html += '</svg>';
+                for (const sub of g.subs) {
+                    html += `<div class="tree-node" data-state="${sub.state}" style="left:${sub.x}px;top:${sub.y}px">
+            <div class="tn-title">${sub.title}</div>
+            <div class="tn-meta">${sub.state === 'waiting' ? 'ждёт' : sub.state === 'running' ? 'работает' : 'готово'} · ${(sub.tools || []).length} tools</div>
+        </div>`;
+                }
+                return html;
+            }
+
+            function clusterHTML(s, x, y, includeSubagents, nested = false) {
+                const g = sessionGeometry(s, includeSubagents);
+                const alarm =
+                    s.state === 'waiting'
+                        ? `<span class="cluster-alarm">${s.wait || ''}${s.tool ? ' · ' + s.tool : ''}</span>`
+                        : '';
+                const head = nested
+                    ? `<span class="cluster-title">${s.title}</span>`
+                    : `<span class="cluster-ws">${WORKSPACES[s.ws].title}</span><span class="cluster-title">${s.title}</span>`;
+                const selected = state.selected === s.id ? ' selected' : '';
+                return `<div class="cluster${nested ? ' nested' : ''}${selected}" data-ws="${s.ws}" data-id="${s.id}" data-state="${s.state}" style="left:${x}px;top:${y}px;width:${g.width}px;height:${g.height}px">
+        <div class="cluster-head">${head}${alarm}</div>
+        ${cardHTML(s, g.root.x, g.root.y)}
+        ${includeSubagents ? subagentHTML(s, g) : ''}
+    </div>`;
+            }
+
+            const icons = {
+                Read: 'M3 2h6l4 4v8H3ZM9 2v4h4M6 9h4M6 11h3',
+                Edit: 'M2 14l1-4 9-9 3 3-9 9ZM10 3l3 3',
+                Grep: 'M11 6.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM10 10l4 4',
+                shell: 'M2 3l5 5-5 5M8 13h6',
+                web: 'M14 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM2 8h12M8 2q-5 6 0 12Q13 8 8 2',
+                agent: 'M2 5h12v8H2ZM8 5V2M5 8v2M11 8v2',
+                other: 'M2 8h2m3 0h2m3 0h2',
+            };
+            // Up to three leaves per owner. The last leaf counts all remaining calls.
+            function toolLaneHTML(item, origin, y) {
+                const { s, g } = item;
+                const x = origin + g.width + LANE_GAP;
+                let paths = '',
+                    chips = '';
+                function fan(owner, list, startX, center, child) {
+                    if (!list.length) return;
+                    const dx = startX + CL_PAD + LANE_GAP;
+                    paths += `<path class="call" d="M${startX} ${center} H${dx - 28}"/>`;
+                    const nodes =
+                        list.length <= 3
+                            ? list
+                            : [
+                                  ...list.slice(0, 2),
+                                  {
+                                      name: 'ещё',
+                                      cat: 'other',
+                                      n: list.slice(2).reduce((sum, t) => sum + (t.n ?? 1), 0),
+                                  },
+                              ];
+                    nodes.forEach(({ name, cat, n = 1 }, i) => {
+                        const cy = center + (i - (nodes.length - 1) / 2) * 25;
+                        const path = icons[name] || icons[cat] || icons.other;
+                        const label = `${owner.title} · ${name} · ${n}`;
+                        const line =
+                            owner.tool === name && ['running', 'waiting'].includes(owner.state)
+                                ? owner.state
+                                : 'call';
+                        paths += `<path class="${line}" d="M${dx - 28} ${center} C${dx - 14} ${center} ${dx - 14} ${cy} ${dx} ${cy}"/>`;
+                        chips += `<button class="tool-chip" data-id="${s.id}" data-owner="${child ? 'child' : 'root'}" style="left:${origin + dx - x}px;top:${cy - 10.5}px;--ink:var(--cat-${cat})" title="${label}" aria-label="${label}"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>${name}${n > 1 ? `<b>×${n}</b>` : ''}</button>`;
+                    });
+                }
+                const root = g.root;
+                fan(s, toolStats(s).cats, root.x + root.w, root.y + root.h / 2, false);
+                for (const sub of g.subs)
+                    fan(sub, sub.tools, sub.x + sub.w, sub.y + sub.h / 2, true);
+                return `<div class="tool-lane${state.selected === s.id ? ' selected' : ''}" data-ws="${s.ws}" data-session="${s.id}" style="left:${x}px;top:${y}px;width:${LANE_W}px;height:${g.height}px"><svg class="edges" style="left:${origin - x}px" width="${x - origin}" height="${g.height}" aria-hidden="true">${paths}</svg>${chips}</div>`;
+            }
+
+            function noteFor() {
+                const pack =
+                    state.layout === 'bands'
+                        ? '<b>Workspace bands:</b> по умолчанию для широкого фильтра — принадлежность видна сразу.'
+                        : '<b>Session clusters:</b> для узкого фильтра или выбранных сессий — плотнее и без лишних рамок.';
+                const subs = state.subagents ? ' <b>Подсессии:</b> внутри кластера.' : '';
+                const tools = state.tools
+                    ? ' <b>Инструменты:</b> нажмите на ветку для деталей. Пунктир — активность, точки — ожидание.'
+                    : '';
+                const sel = state.inspecting ? ' <b>Инспектор:</b> Esc — закрыть.' : '';
+                return pack + subs + tools + sel;
+            }
+
+            const stage = document.getElementById('stage');
+            const board = document.getElementById('board');
+            const boardWrap = document.querySelector('.board-wrap');
+            const scenarioEl = document.getElementById('scenario');
+            const countsEl = document.getElementById('counts');
+            const noteEl = document.getElementById('note');
+            const inspector = document.getElementById('inspector');
+            const minimap = document.getElementById('map');
+            const camera = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            camera.id = 'camera';
+            const cardPositions = new Map();
+            function indexBoard() {
+                cardPositions.clear();
+                const shapes = [];
+                for (const card of stage.querySelectorAll('.card')) {
+                    let x = 0,
+                        y = 0;
+                    for (let el = card; el && el !== stage; el = el.offsetParent) {
+                        x += el.offsetLeft;
+                        y += el.offsetTop;
+                    }
+                    const ws = card.closest('[data-ws]').dataset.ws;
+                    cardPositions.set(card.dataset.id, {
+                        x: x + CARD_W / 2,
+                        y: y + CARD_H / 2,
+                        card,
+                    });
+                    shapes.push(
+                        `<rect data-ws="${ws}" x="${x}" y="${y}" width="${CARD_W}" height="${CARD_H}" rx="14"/>`
+                    );
+                }
+                minimap.innerHTML = `<svg aria-hidden="true" viewBox="-12 -12 ${bounds.width + 24} ${bounds.height + 24}">${shapes.join('')}</svg>`;
+                minimap.firstChild.append(camera);
+            }
+            function centerAt(x, y) {
+                const area = available();
+                view.x = 16 + area.width / 2 - x * view.z;
+                view.y = 16 + area.height / 2 - y * view.z;
+                applyView();
+            }
+            minimap.addEventListener('click', (e) => {
+                if (!e.detail) {
+                    fit();
+                    return;
+                }
+                const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+                    minimap.firstChild.getScreenCTM().inverse()
+                );
+                centerAt(
+                    Math.max(0, Math.min(bounds.width, point.x)),
+                    Math.max(0, Math.min(bounds.height, point.y))
+                );
+            });
+            minimap.addEventListener('keydown', (e) => {
+                const delta = {
+                    ArrowLeft: [1, 0],
+                    ArrowRight: [-1, 0],
+                    ArrowUp: [0, 1],
+                    ArrowDown: [0, -1],
+                }[e.key];
+                if (!delta) return;
+                e.preventDefault();
+                view.x += (delta[0] * board.clientWidth) / 4;
+                view.y += (delta[1] * board.clientHeight) / 4;
+                applyView();
+            });
+            const lastJump = new Map();
+            function jump(kind) {
+                const list = sortSessions(currentSessions().filter((s) => s.state === kind));
+                if (!list.length) return;
+                const id =
+                    list[(list.findIndex((s) => s.id === lastJump.get(kind)) + 1) % list.length].id;
+                lastJump.set(kind, id);
+                selectSession(id);
+                const point = cardPositions.get(id);
+                view.z = 1;
+                centerAt(point.x, point.y);
+                point.card.focus({ preventScroll: true });
+            }
+            countsEl.addEventListener('click', (e) => {
+                if (e.target.closest('#details')) {
+                    if (state.inspecting) closeInspector();
+                    else selectSession(state.selected, true);
+                    return;
+                }
+                const btn = e.target.closest('[data-jump]');
+                if (btn) jump(btn.dataset.jump);
+            });
+            let hoverTimer, hoverId;
+            function trace(id) {
+                for (const el of stage.querySelectorAll('.cluster,.tool-lane,.band>.card')) {
+                    el.classList.toggle(
+                        'trace',
+                        !!id && (el.dataset.id || el.dataset.session) === id
+                    );
+                }
+            }
+            function hover(id) {
+                if (id === hoverId) return;
+                clearTimeout(hoverTimer);
+                hoverId = id;
+                trace(null);
+                if (id) hoverTimer = setTimeout(() => trace(id), 220);
+            }
+            stage.addEventListener('pointerover', (e) => {
+                if (e.pointerType !== 'touch' && !e.buttons)
+                    hover(
+                        e.target.closest('.card,.tree-node,.tool-chip')?.closest('[data-id]')
+                            ?.dataset.id
+                    );
+            });
+            stage.addEventListener('pointerleave', () => hover(null));
+            stage.addEventListener('focusin', (e) => {
+                if (e.target.matches(':focus-visible')) {
+                    hover(null);
+                    trace(e.target.dataset.id);
+                }
+            });
+            stage.addEventListener('focusout', () => trace(null));
+            let bounds = { width: 1, height: 1 };
+            let view = { x: 0, y: 0, z: 1 };
+
+            let fitted = true;
+            function applyView(isFit = false) {
+                fitted = isFit;
+                stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
+                document.getElementById('fit').textContent =
+                    `Вписать · ${Math.round(view.z * 100)}%`;
+                const width = board.clientWidth,
+                    height = board.clientHeight;
+                minimap.hidden =
+                    bounds.width * view.z <= width &&
+                    bounds.height * view.z <= height &&
+                    view.x >= 0 &&
+                    view.y >= 0 &&
+                    view.x + bounds.width * view.z <= width &&
+                    view.y + bounds.height * view.z <= height;
+                if (!minimap.hidden) {
+                    camera.setAttribute('x', -view.x / view.z);
+                    camera.setAttribute('y', -view.y / view.z);
+                    camera.setAttribute('width', width / view.z);
+                    camera.setAttribute('height', height / view.z);
+                }
+            }
+            function available() {
+                const footer = Math.max(
+                    noteEl.offsetHeight,
+                    document.querySelector('.legend').offsetHeight
+                );
+                return {
+                    width: Math.max(1, board.clientWidth - 32),
+                    height: Math.max(1, board.clientHeight - footer - 32),
+                };
+            }
+            function fit() {
+                const r = available();
+                view.z = Math.min(1, r.width / bounds.width, r.height / bounds.height);
+                view.x = 16 + (r.width - bounds.width * view.z) / 2;
+                view.y = 16 + (r.height - bounds.height * view.z) / 2;
+                applyView(true);
+            }
+
+            // Tool fans fit within the measured parent and child rows.
+            function measureSessions(sessions) {
+                const compact = state.layout === 'bands' && !state.subagents && !state.tools;
+                return sortSessions(sessions).map((s) => {
+                    const g = compact
+                        ? { width: CARD_W, height: CARD_H }
+                        : sessionGeometry(s, state.subagents);
+                    const lane =
+                        state.tools && (s.tools > 0 || g.subs.some((sub) => sub.tools.length));
+                    return {
+                        s,
+                        g,
+                        compact,
+                        lane,
+                        body: g.width,
+                        width: g.width + (lane ? LANE_GAP + LANE_W : 0),
+                        height: g.height,
+                    };
+                });
+            }
+
+            function pack(items, count, gapX, gapY) {
+                const columns = Array.from({ length: count }, () => ({
+                    width: 0,
+                    height: 0,
+                    items: [],
+                }));
+                for (const item of items) {
+                    const col = columns.reduce((a, b) => (a.height <= b.height ? a : b));
+                    const y = col.height ? col.height + gapY : 0;
+                    col.items.push({ item, y });
+                    col.height = y + item.height;
+                    col.width = Math.max(col.width, item.width);
+                }
+                let width = 0,
+                    height = 0;
+                for (const col of columns) {
+                    col.x = width;
+                    width += col.width + gapX;
+                    height = Math.max(height, col.height);
+                }
+                return { columns, width: width - gapX, height };
+            }
+
+            function workspace(ws, items, count) {
+                const grid = pack(items, count, GAP, SESSION_GAP);
+                // Tools occupy packing space, but only session bodies define the frame.
+                const placed = grid.columns.flatMap((col) =>
+                    col.items.map((p) => ({ ...p, x: col.x }))
+                );
+                const frameWidth = Math.max(...placed.map((p) => p.x + p.item.body)) + 2 * BAND_PAD;
+                return {
+                    ws,
+                    placed,
+                    frameWidth,
+                    total: items.length,
+                    width: Math.max(frameWidth, grid.width + BAND_PAD),
+                    height: grid.height + BAND_HEAD + 2 * BAND_PAD,
+                };
+            }
+
+            function chooseLayout(items) {
+                const area = available();
+                let best = null,
+                    score = 0;
+                function consider(boxes, gapX, gapY) {
+                    for (let n = 1; n <= boxes.length; n++) {
+                        const grid = pack(boxes, n, gapX, gapY);
+                        const scale = Math.min(area.width / grid.width, area.height / grid.height);
+                        if (scale > score) {
+                            best = grid;
+                            score = scale;
+                        }
+                    }
+                }
+                if (state.layout === 'clusters') consider(items, COL_GAP, SESSION_GAP);
+                else {
+                    const groups = Object.keys(WORKSPACES)
+                        .map((ws) => {
+                            const list = items.filter((item) => item.s.ws === ws);
+                            return list.map((_, i) => workspace(ws, list, i + 1));
+                        })
+                        .filter((options) => options.length);
+                    // Bounded by the four fixture workspaces. Only score geometry, never trial DOM.
+                    function visit(chosen) {
+                        if (chosen.length === groups.length) consider(chosen, BAND_GAP, BAND_GAP);
+                        else for (const option of groups[chosen.length]) visit([...chosen, option]);
+                    }
+                    visit([]);
+                }
+                return best;
+            }
+
+            function renderLayout(sessions) {
+                const grid = chooseLayout(measureSessions(sessions));
+                let html = '',
+                    lanes = '';
+                for (const col of grid.columns)
+                    for (const { item, y } of col.items) {
+                        if (item.s) {
+                            html += clusterHTML(item.s, col.x, y, state.subagents);
+                            if (item.lane) lanes += toolLaneHTML(item, col.x, y);
+                            continue;
+                        }
+                        const ws = WORKSPACES[item.ws];
+                        const x = col.x;
+                        const meta = `${item.total} сесс. · ${ws.created}`;
+                        html += `<div class="band" data-ws="${item.ws}" style="left:${x}px;top:${y}px;width:${item.frameWidth}px;height:${item.height}px">
+                <div class="band-head"><span class="band-title">${ws.title}</span><span class="band-meta">${meta}</span></div>`;
+                        for (const p of item.placed) {
+                            const left = BAND_PAD + (p.x || 0),
+                                top = BAND_HEAD + BAND_PAD + p.y;
+                            html += p.item.compact
+                                ? cardHTML(p.item.s, left, top)
+                                : clusterHTML(p.item.s, left, top, state.subagents, true);
+                            if (p.item.lane)
+                                lanes += toolLaneHTML(p.item, x + left + 1, y + top + 1);
+                        }
+                        html += '</div>';
+                    }
+                return { ...grid, html: html + lanes };
+            }
+
+            function currentSessions() {
+                return sessionsFor(state.scenario);
+            }
+
+            function renderInspector() {
+                if (!state.inspecting || state.selected === null) {
+                    state.inspecting = false;
+                    inspector.classList.remove('open');
+                    inspector.innerHTML = '';
+                    return;
+                }
+                const s = currentSessions().find((x) => x.id === state.selected);
+                if (!s) {
+                    state.selected = null;
+                    inspector.classList.remove('open');
+                    inspector.innerHTML = '';
+                    return;
+                }
+                inspector.classList.add('open');
+                inspector.dataset.ws = s.ws;
+                const st = toolStats(s);
+                const subRows = (s.subagents || []).length
+                    ? s.subagents
+                          .map(
+                              (x) =>
+                                  `<div class="insp-row"><span>${x.title}</span><span>${statusWord[x.state]}</span></div><div class="insp-tools">${x.tools.map((t) => `<span class="insp-tool" data-cat="${t.cat}">${t.name}</span>`).join('')}</div>`
+                          )
+                          .join('')
+                    : '<div class="insp-empty">Подсессий нет — сессия выполняется в корне.</div>';
+                const catChips = st.cats
+                    .slice(0, 6)
+                    .map(
+                        (c) =>
+                            `<span class="insp-tool" data-cat="${c.cat}">${c.name} × ${c.n}</span>`
+                    )
+                    .join('');
+                inspector.innerHTML = `
+        <div class="insp-head">
+            <div><div class="insp-kicker">${WORKSPACES[s.ws].title}</div><div class="insp-title">${s.title}</div></div>
+            <button class="insp-close" id="insp-close" aria-label="Закрыть">×</button>
+        </div>
+        <div class="insp-status"><i class="dot ${s.state}"></i>${statusLabel(s)} · обновлено ${s.updated}</div>
+        <div class="insp-sub">${s.task}</div>
+        <div class="insp-section"><h3>Модель и контекст · демоданные</h3>${sampleMetrics(s)}</div>
+        <div class="insp-section"><h3>Подсессии</h3>${subRows}</div>
+        <div class="insp-section"><h3>Инструменты · ${st.total}</h3>
+            <div class="insp-tools">${catChips}</div>
+            <div class="insp-note">Вызовы основной сессии сгруппированы по инструментам. Вызовы подсессий показаны отдельно.</div>
+        </div>
+        <button class="insp-action" id="insp-action">Открыть в workbench</button>
+    `;
+                document.getElementById('insp-close').addEventListener('click', closeInspector);
+                document.getElementById('insp-action').addEventListener('click', () => {
+                    noteEl.innerHTML =
+                        '<b>Прототип:</b> здесь будет переход в workbench к этой сессии; холст закрывается, но состояние сохраняется.';
+                });
+            }
+
+            function updateSelection() {
+                for (const el of stage.querySelectorAll('.card,.cluster,.tool-lane')) {
+                    const selected = (el.dataset.id || el.dataset.session) === state.selected;
+                    el.classList.toggle('selected', selected);
+                    if (el.matches('.card')) el.setAttribute('aria-pressed', String(selected));
+                }
+                const details = document.getElementById('details');
+                details.disabled = !state.selected;
+                details.setAttribute('aria-expanded', String(state.inspecting));
+            }
+            function selectSession(id, inspect = state.inspecting) {
+                const resized = inspect !== state.inspecting;
+                state.selected = id;
+                state.inspecting = inspect;
+                updateSelection();
+                renderInspector();
+                noteEl.innerHTML = noteFor();
+                if (!resized) return;
+                // Resize only the camera; keep the same nodes and workspace coordinates.
+                if (fitted) fit();
+                else {
+                    if (inspect) {
+                        const point = cardPositions.get(id);
+                        const area = available();
+                        view.x -= Math.max(
+                            0,
+                            view.x + (point.x + CARD_W / 2) * view.z - area.width - 16
+                        );
+                        view.y -= Math.max(
+                            0,
+                            view.y + (point.y + CARD_H / 2) * view.z - area.height - 16
+                        );
+                    }
+                    applyView();
+                }
+            }
+            function closeInspector() {
+                const id = state.selected;
+                selectSession(state.inspecting ? id : null, false);
+                cardPositions.get(id)?.card.focus({ preventScroll: true });
+            }
+
+            function render() {
+                const sessions = currentSessions();
+                if (state.selected !== null && !sessions.some((s) => s.id === state.selected)) {
+                    state.selected = null;
+                }
+                renderInspector();
+                noteEl.innerHTML = noteFor();
+                const ws = new Set(sessions.map((s) => s.ws));
+                countsEl.innerHTML =
+                    `<span>Демо · ${sessions.length} сессий · ${ws.size} workspace</span>` +
+                    ['waiting', 'running']
+                        .map((kind) => {
+                            const n = sessions.filter((s) => s.state === kind).length;
+                            const label = kind === 'waiting' ? 'Ждут ответа' : 'В работе';
+                            return `<button class="ctl" data-jump="${kind}" title="Перейти к следующей сессии: ${label}" ${n ? '' : 'disabled'}><i class="dot ${kind}"></i>${label} · ${n}</button>`;
+                        })
+                        .join('') +
+                    '<button class="ctl" id="details" aria-controls="inspector">Детали</button>';
+                const result = renderLayout(sessions);
+                bounds = { width: Math.max(1, result.width), height: Math.max(1, result.height) };
+                stage.style.width = bounds.width + 'px';
+                stage.style.height = bounds.height + 'px';
+                stage.innerHTML = result.html;
+                hover(null);
+                updateSelection();
+                indexBoard();
+                fit();
+            }
+
+            /* controls */
+            document.querySelectorAll('[data-layout]').forEach((el) => {
+                el.addEventListener('click', () => {
+                    state.layout = el.dataset.layout;
+                    document
+                        .querySelectorAll('[data-layout]')
+                        .forEach((b) => b.classList.toggle('active', b === el));
+                    render();
+                });
+            });
+            scenarioEl.addEventListener('change', () => {
+                state.scenario = scenarioEl.value;
+                state.selected = null;
+                render();
+            });
+            document.getElementById('subagents').addEventListener('change', (e) => {
+                state.subagents = e.target.checked;
+                render();
+            });
+            document.getElementById('tools').addEventListener('change', (e) => {
+                state.tools = e.target.checked;
+                render();
+            });
+            document.getElementById('theme').addEventListener('click', (e) => {
+                const light = document.body.classList.toggle('light');
+                e.currentTarget.textContent = light ? 'Тёмная тема' : 'Светлая тема';
+            });
+            document.getElementById('fit').addEventListener('click', fit);
+            document.getElementById('reset').addEventListener('click', () => {
+                view = { x: 28, y: 28, z: 1 };
+                applyView();
+            });
+            function zoomAt(factor, cx, cy) {
+                const r = board.getBoundingClientRect();
+                const px = cx ?? r.width / 2;
+                const py = cy ?? r.height / 2;
+                const nz = Math.min(2, Math.max(0.01, view.z * factor));
+                view.x = px - (px - view.x) * (nz / view.z);
+                view.y = py - (py - view.y) * (nz / view.z);
+                view.z = nz;
+                applyView();
+            }
+            document.getElementById('zoom-in').addEventListener('click', () => zoomAt(1.2));
+            document.getElementById('zoom-out').addEventListener('click', () => zoomAt(1 / 1.2));
+            board.addEventListener(
+                'wheel',
+                (e) => {
+                    e.preventDefault();
+                    const r = board.getBoundingClientRect();
+                    zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+                },
+                { passive: false }
+            );
+
+            let drag = null,
+                moved = false,
+                suppressClick = false;
+            board.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0) return;
+                hover(null);
+                drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+                moved = false;
+                board.classList.add('dragging');
+            });
+            board.addEventListener('pointermove', (e) => {
+                if (!drag) return;
+                if (!moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) <= 4)
+                    return;
+                moved = true;
+                if (e.buttons && !board.hasPointerCapture(e.pointerId))
+                    board.setPointerCapture(e.pointerId);
+                view.x = drag.vx + e.clientX - drag.x;
+                view.y = drag.vy + e.clientY - drag.y;
+                applyView();
+            });
+            function endDrag() {
+                suppressClick = !!drag && moved;
+                drag = null;
+                board.classList.remove('dragging');
+            }
+            board.addEventListener('pointerup', endDrag);
+            board.addEventListener('pointercancel', endDrag);
+            board.addEventListener('pointerleave', () => {
+                if (!moved) endDrag();
+            });
+            stage.addEventListener('click', (e) => {
+                if (suppressClick) {
+                    suppressClick = false;
+                    return;
+                }
+                const c = e.target.closest('.cluster, .card, .tool-chip');
+                if (c) {
+                    selectSession(
+                        c.dataset.id,
+                        state.inspecting || c.matches('.tool-chip') || e.detail === 2
+                    );
+                    if (c.matches('.tool-chip'))
+                        document.getElementById('insp-close').focus({ preventScroll: true });
+                }
+            });
+            stage.addEventListener('keydown', (e) => {
+                if (e.target.matches('.card') && ['Enter', ' '].includes(e.key)) {
+                    e.preventDefault();
+                    selectSession(e.target.dataset.id, true);
+                    document.getElementById('insp-close').focus({ preventScroll: true });
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && state.selected) closeInspector();
+            });
+            let resizeFrame;
+            window.addEventListener('resize', () => {
+                cancelAnimationFrame(resizeFrame);
+                resizeFrame = requestAnimationFrame(render);
+            });
+
+            if (['#dense', '#tree', '#multi'].includes(location.hash)) {
+                scenarioEl.value = state.scenario = location.hash.slice(1);
+                document.getElementById('tools').checked = state.tools = true;
+                document.getElementById('subagents').checked = state.subagents = true;
+            }
+            render();
+        </script>
+    </body>
+</html>

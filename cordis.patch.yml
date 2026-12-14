@@ -1,0 +1,5 @@
+# dsh-workflow bundle patch: insert the host row; the browser half comes from
+# the package's dsh.client entry.
+- insert:
+      - id: alamion-workflow
+        name: '@alamion/dsh-workflow'

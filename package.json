@@ -1,0 +1,89 @@
+{
+    "name": "@alamion/dsh-workflow",
+    "version": "0.2.0",
+    "private": true,
+    "description": "Explore DeepSeek Harness sessions by workspace, search summaries and follow live tool and subagent activity.",
+    "author": "Alamion",
+    "repository": "github:Alamion/dsh-workflow",
+    "keywords": [
+        "dsh-plugin",
+        "deepseek-harness",
+        "session-board",
+        "react-flow"
+    ],
+    "license": "MIT",
+    "type": "module",
+    "main": "lib/index.js",
+    "exports": {
+        ".": "./lib/index.js",
+        "./client": "./lib/client.js",
+        "./cordis.patch.yml": "./cordis.patch.yml",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "lib/index.js",
+        "lib/client.js",
+        "lib/THIRD-PARTY-NOTICES.txt",
+        "cordis.patch.yml",
+        "README.md",
+        "LICENSE"
+    ],
+    "scripts": {
+        "prepack": "npm run build",
+        "build": "tsup && node scripts/notices.mjs",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "deadcode": "knip",
+        "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build && npm run deadcode"
+    },
+    "dsh": {
+        "engines": {
+            "dsh": ">=0.2.2-rc.5"
+        },
+        "bundle": {
+            "patch": "./cordis.patch.yml"
+        },
+        "client": {
+            "platform": "web",
+            "inject": [
+                "@deepseek-ai/dsh-client-locale",
+                "@deepseek-ai/dsh-client-ui-renderer",
+                "@deepseek-ai/dsh-client-ui-layout"
+            ]
+        },
+        "manifestVersion": 1
+    },
+    "peerDependencies": {
+        "@deepseek-ai/dsh": ">=0.2.2-rc.5",
+        "react": "^18.2.0"
+    },
+    "dependencies": {
+        "zod": "4.6.7"
+    },
+    "devDependencies": {
+        "@xyflow/react": "12.12.0",
+        "@deepseek-ai/cordis": "~4.1.0",
+        "@eslint/js": "^10.0.1",
+        "@types/react": "^18.3.0",
+        "@types/react-dom": "^18.3.7",
+        "eslint": "^10.16.0",
+        "eslint-config-prettier": "^10.2.0",
+        "eslint-plugin-jsx-a11y": "^6.10.2",
+        "eslint-plugin-react-hooks": "^7.1.1",
+        "eslint-plugin-simple-import-sort": "^14.0.0",
+        "globals": "^17.15.0",
+        "knip": "^6.54.0",
+        "prettier": "^3.10.2",
+        "react": "^18.2.0",
+        "react-dom": "^18.2.0",
+        "tsup": "^8.0.0",
+        "typescript": "^5.6.0",
+        "typescript-eslint": "^8.75.0",
+        "vitest": "^2.0.0"
+    }
+}

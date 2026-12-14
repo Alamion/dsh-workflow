@@ -1,0 +1,9 @@
+node_modules/
+lib/
+coverage/
+tmp/
+.env
+.env.*
+!.env.example
+*.tgz
+*.log

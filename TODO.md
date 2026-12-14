@@ -10,7 +10,8 @@ Local candidate 0.2.0: clean npm ci, verify (23 tests), packed-entry checks,
 isolated DSH 0.2.2-rc.5, 13 cards, native chat and Workbench reveal both passed.
 Public preview: use the real board and inspector with demo logs in README.
 Keep the workspace artwork in assets, outside the package; retain the native panel icon.
-Verify GitHub Actions on the public commit. Catalog submission deferred.
+First public build passed GitHub Actions, including the packed loader check.
+Next: manual testing of the preview archive. Catalog submission deferred.
 
 ## C6 — C5 accepted
 
